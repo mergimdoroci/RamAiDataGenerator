@@ -1,0 +1,7 @@
+# Installed dependencies: rebuilt from composer.json / package.json, never committed
+/vendor/
+node_modules/
+
+# Editor and OS files
+.idea/
+.DS_Store

@@ -1,0 +1,32 @@
+{
+    "name": "ram/ai-data-generator",
+    "description": "Generates product and category descriptions with AI",
+    "version": "0.1.0",
+    "type": "shopware-platform-plugin",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Ram",
+            "role": "Manufacturer"
+        }
+    ],
+    "require": {
+        "shopware/core": "~6.7.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Ram\\AiDataGenerator\\": "src/"
+        }
+    },
+    "extra": {
+        "shopware-plugin-class": "Ram\\AiDataGenerator\\RamAiDataGenerator",
+        "label": {
+            "de-DE": "KI-Datengenerator",
+            "en-GB": "AI Data Generator"
+        },
+        "description": {
+            "de-DE": "Erzeugt Produkt- und Kategoriebeschreibungen mit KI.",
+            "en-GB": "Generates product and category descriptions with AI."
+        }
+    }
+}
