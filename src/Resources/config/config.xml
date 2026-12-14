@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Plugin configuration. Shopware reads this file and builds the settings page
+    in the admin from it (Extensions → My extensions → ⋯ → Configure).
+    Values are stored in the system_config table under the key
+    "RamAiDataGenerator.config.<name>".
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/shopware/shopware/trunk/src/Core/System/SystemConfig/Schema/config.xsd">
+
+    <card>
+        <title>OpenAI connection</title>
+        <title lang="de-DE">OpenAI-Verbindung</title>
+
+        <input-field type="password">
+            <name>apiKey</name>
+            <label>API key</label>
+            <label lang="de-DE">API-Schlüssel</label>
+            <helpText>Create one at platform.openai.com under "API keys".</helpText>
+            <helpText lang="de-DE">Erstellen Sie einen unter platform.openai.com bei „API keys“.</helpText>
+        </input-field>
+
+        <input-field type="text">
+            <name>model</name>
+            <label>AI model</label>
+            <label lang="de-DE">KI-Modell</label>
+            <defaultValue>gpt-5-mini</defaultValue>
+            <helpText>The OpenAI model that writes the texts. Smaller models are cheaper and faster.</helpText>
+            <helpText lang="de-DE">Das OpenAI-Modell, das die Texte schreibt. Kleinere Modelle sind günstiger und schneller.</helpText>
+        </input-field>
+    </card>
+
+    <card>
+        <title>Writing style</title>
+        <title lang="de-DE">Schreibstil</title>
+
+        <input-field type="single-select">
+            <name>tone</name>
+            <label>Tone of voice</label>
+            <label lang="de-DE">Tonalität</label>
+            <defaultValue>professional</defaultValue>
+            <options>
+                <option>
+                    <id>professional</id>
+                    <name>Professional</name>
+                    <name lang="de-DE">Professionell</name>
+                </option>
+                <option>
+                    <id>friendly</id>
+                    <name>Friendly</name>
+                    <name lang="de-DE">Freundlich</name>
+                </option>
+                <option>
+                    <id>luxury</id>
+                    <name>Premium</name>
+                    <name lang="de-DE">Hochwertig</name>
+                </option>
+                <option>
+                    <id>technical</id>
+                    <name>Technical</name>
+                    <name lang="de-DE">Technisch</name>
+                </option>
+            </options>
+        </input-field>
+
+        <input-field type="int">
+            <name>maxWords</name>
+            <label>Maximum length (words)</label>
+            <label lang="de-DE">Maximale Länge (Wörter)</label>
+            <defaultValue>150</defaultValue>
+            <min>30</min>
+            <max>600</max>
+        </input-field>
+
+        <input-field type="textarea">
+            <name>extraInstructions</name>
+            <label>Additional instructions</label>
+            <label lang="de-DE">Zusätzliche Anweisungen</label>
+            <placeholder>e.g. Always mention free shipping. Use the informal "du".</placeholder>
+            <placeholder lang="de-DE">z. B. Immer den kostenlosen Versand erwähnen. Kunden duzen.</placeholder>
+        </input-field>
+    </card>
+
+    <card>
+        <title>Behaviour</title>
+        <title lang="de-DE">Verhalten</title>
+
+        <input-field type="bool">
+            <name>overwriteExisting</name>
+            <label>Overwrite existing descriptions</label>
+            <label lang="de-DE">Vorhandene Beschreibungen überschreiben</label>
+            <defaultValue>false</defaultValue>
+            <helpText>When off, items that already have a description are skipped, so texts written by people are never replaced.</helpText>
+            <helpText lang="de-DE">Wenn aus, werden Einträge mit vorhandener Beschreibung übersprungen, damit von Menschen geschriebene Texte nie ersetzt werden.</helpText>
+        </input-field>
+    </card>
+</config>
