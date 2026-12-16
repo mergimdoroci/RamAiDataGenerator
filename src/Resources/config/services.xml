@@ -1,0 +1,16 @@
+<?xml version="1.0" ?>
+
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+
+    <services>
+        <service id="Ram\AiDataGenerator\Core\Content\GenerationJob\GenerationJobDefinition">
+            <tag name="shopware.entity.definition" entity="ram_ai_generation_job"/>
+        </service>
+
+        <service id="Ram\AiDataGenerator\Core\Content\GenerationItem\GenerationItemDefinition">
+            <tag name="shopware.entity.definition" entity="ram_ai_generation_item"/>
+        </service>
+    </services>
+</container>
