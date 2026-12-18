@@ -20,5 +20,9 @@
         <service id="Ram\AiDataGenerator\Extension\Content\Category\CategoryExtension">
             <tag name="shopware.entity.extension"/>
         </service>
+
+        <service id="Ram\AiDataGenerator\Service\GenerationSettings">
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
+        </service>
     </services>
 </container>
