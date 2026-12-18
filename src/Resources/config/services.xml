@@ -24,5 +24,10 @@
         <service id="Ram\AiDataGenerator\Service\GenerationSettings">
             <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
         </service>
+
+        <service id="Ram\AiDataGenerator\Command\SettingsCommand">
+            <argument type="service" id="Ram\AiDataGenerator\Service\GenerationSettings"/>
+            <tag name="console.command"/>
+        </service>
     </services>
 </container>
