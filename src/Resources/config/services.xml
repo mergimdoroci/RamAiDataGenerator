@@ -29,5 +29,10 @@
             <argument type="service" id="Ram\AiDataGenerator\Service\GenerationSettings"/>
             <tag name="console.command"/>
         </service>
+
+        <service id="Ram\AiDataGenerator\Service\OpenAi\OpenAiClient">
+            <argument type="service" id="http_client"/>
+            <argument type="service" id="Ram\AiDataGenerator\Service\GenerationSettings"/>
+        </service>
     </services>
 </container>
