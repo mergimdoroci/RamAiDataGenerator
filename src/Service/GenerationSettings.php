@@ -29,7 +29,7 @@ class GenerationSettings
     public function getModel(?string $salesChannelId = null): string
     {
         $model = $this->configService->getString(self::PREFIX . 'model', $salesChannelId);
-        return $model !== '' ? $model : 'gpt-5-mini';
+        return $model !== '' ? $model : 'gpt-5.4-mini';
     }
 
     public function getMaxWords(?string $salesChannelId = null): int

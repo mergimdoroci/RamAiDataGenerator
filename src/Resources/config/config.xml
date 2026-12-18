@@ -24,7 +24,7 @@
             <name>model</name>
             <label>AI model</label>
             <label lang="de-DE">KI-Modell</label>
-            <defaultValue>gpt-5-mini</defaultValue>
+            <defaultValue>gpt-5.4-mini</defaultValue>
             <helpText>The OpenAI model that writes the texts. Smaller models are cheaper and faster.</helpText>
             <helpText lang="de-DE">Das OpenAI-Modell, das die Texte schreibt. Kleinere Modelle sind günstiger und schneller.</helpText>
         </input-field>
