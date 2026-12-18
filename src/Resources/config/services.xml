@@ -12,5 +12,13 @@
         <service id="Ram\AiDataGenerator\Core\Content\GenerationItem\GenerationItemDefinition">
             <tag name="shopware.entity.definition" entity="ram_ai_generation_item"/>
         </service>
+
+        <service id="Ram\AiDataGenerator\Extension\Content\Product\ProductExtension">
+            <tag name="shopware.entity.extension"/>
+        </service>
+
+        <service id="Ram\AiDataGenerator\Extension\Content\Category\CategoryExtension">
+            <tag name="shopware.entity.extension"/>
+        </service>
     </services>
 </container>
