@@ -66,6 +66,18 @@
             <argument type="service" id="ram_ai_generation_job.repository"/>
             <argument type="service" id="ram_ai_generation_item.repository"/>
             <argument type="service" id="Ram\AiDataGenerator\Service\Generation\ProductDescriptionGenerator"/>
+            <argument type="service" id="Ram\AiDataGenerator\Service\Generation\DescriptionApplier"/>
+            <tag name="console.command"/>
+        </service>
+
+        <service id="Ram\AiDataGenerator\Service\Generation\DescriptionApplier">
+            <argument type="service" id="ram_ai_generation_item.repository"/>
+            <argument type="service" id="product.repository"/>
+            <argument type="service" id="Ram\AiDataGenerator\Service\GenerationSettings"/>
+        </service>
+
+        <service id="Ram\AiDataGenerator\Command\ReviewCommand">
+            <argument type="service" id="Ram\AiDataGenerator\Service\Generation\DescriptionApplier"/>
             <tag name="console.command"/>
         </service>
     </services>

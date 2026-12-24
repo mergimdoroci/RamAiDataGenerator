@@ -4,6 +4,8 @@ namespace Ram\AiDataGenerator\Command;
 
 use Ram\AiDataGenerator\Core\Content\GenerationItem\GenerationItemEntity;
 use Ram\AiDataGenerator\Core\Content\GenerationItem\GenerationItemStatus;
+use Ram\AiDataGenerator\Service\Generation\ApplyException;
+use Ram\AiDataGenerator\Service\Generation\DescriptionApplier;
 use Ram\AiDataGenerator\Service\Generation\ProductDescriptionGenerator;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Context;
@@ -28,6 +30,7 @@ class GenerateCommand extends Command
         private readonly EntityRepository $jobRepository,
         private readonly EntityRepository $itemRepository,
         private readonly ProductDescriptionGenerator $generator,
+        private readonly DescriptionApplier $applier,
     ) {
         parent::__construct();
     }
@@ -36,6 +39,7 @@ class GenerateCommand extends Command
     {
         $this->addArgument('productId', InputArgument::REQUIRED, 'The product ID');
         $this->addOption('language', null, InputOption::VALUE_REQUIRED, 'The language ID', Defaults::LANGUAGE_SYSTEM);
+        $this->addOption('apply', null, InputOption::VALUE_NONE, 'Apply the text to the product right away');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -98,8 +102,23 @@ class GenerateCommand extends Command
         }
 
         $io->section('Generated text');
-        $io->writeln((string) $item->getGeneratedText());
-        $io->success('Description generated. The product itself is unchanged until the text is applied.');
+        $io->writeln((string) $item->getGeneratedText(), OutputInterface::OUTPUT_RAW);
+
+        if (!$input->getOption('apply')) {
+            $io->success(\sprintf('Description generated. Review it with: bin/console ram-ai:review %s [--discard]', $itemId));
+
+            return Command::SUCCESS;
+        }
+
+        try {
+            $this->applier->apply($itemId, $context);
+        } catch (ApplyException $e) {
+            $io->warning('Generated, but not applied: ' . $e->getMessage());
+
+            return Command::SUCCESS;
+        }
+
+        $io->success('Description generated and applied to the product.');
 
         return Command::SUCCESS;
     }
