@@ -39,5 +39,14 @@
             <argument type="service" id="Ram\AiDataGenerator\Service\OpenAi\OpenAiClient"/>
             <tag name="console.command"/>
         </service>
+
+        <service id="Ram\AiDataGenerator\Service\Generation\ProductFactsCollector">
+            <argument type="service" id="product.repository"/>
+        </service>
+
+        <service id="Ram\AiDataGenerator\Command\FactsCommand">
+            <argument type="service" id="Ram\AiDataGenerator\Service\Generation\ProductFactsCollector"/>
+            <tag name="console.command"/>
+        </service>
     </services>
 </container>
