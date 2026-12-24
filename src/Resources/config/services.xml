@@ -46,7 +46,13 @@
 
         <service id="Ram\AiDataGenerator\Command\FactsCommand">
             <argument type="service" id="Ram\AiDataGenerator\Service\Generation\ProductFactsCollector"/>
+            <argument type="service" id="Ram\AiDataGenerator\Service\Generation\PromptBuilder"/>
+            <argument type="service" id="language.repository"/>
             <tag name="console.command"/>
+        </service>
+
+        <service id="Ram\AiDataGenerator\Service\Generation\PromptBuilder">
+            <argument type="service" id="Ram\AiDataGenerator\Service\GenerationSettings"/>
         </service>
     </services>
 </container>
