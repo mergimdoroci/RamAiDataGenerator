@@ -7,10 +7,10 @@ use Ram\AiDataGenerator\Service\GenerationSettings;
 /**
  * Turns the settings and a product's facts into the instructions and input for the AI.
  */
-class PromptBuilder
+readonly class PromptBuilder
 {
     public function __construct(
-        private readonly GenerationSettings $generationSettings,
+        private GenerationSettings $generationSettings,
     ) {
     }
 

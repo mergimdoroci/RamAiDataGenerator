@@ -54,5 +54,19 @@
         <service id="Ram\AiDataGenerator\Service\Generation\PromptBuilder">
             <argument type="service" id="Ram\AiDataGenerator\Service\GenerationSettings"/>
         </service>
+
+        <service id="Ram\AiDataGenerator\Service\Generation\ProductDescriptionGenerator">
+            <argument type="service" id="ram_ai_generation_item.repository"/>
+            <argument type="service" id="Ram\AiDataGenerator\Service\Generation\ProductFactsCollector"/>
+            <argument type="service" id="Ram\AiDataGenerator\Service\Generation\PromptBuilder"/>
+            <argument type="service" id="Ram\AiDataGenerator\Service\OpenAi\OpenAiClient"/>
+        </service>
+
+        <service id="Ram\AiDataGenerator\Command\GenerateCommand">
+            <argument type="service" id="ram_ai_generation_job.repository"/>
+            <argument type="service" id="ram_ai_generation_item.repository"/>
+            <argument type="service" id="Ram\AiDataGenerator\Service\Generation\ProductDescriptionGenerator"/>
+            <tag name="console.command"/>
+        </service>
     </services>
 </container>

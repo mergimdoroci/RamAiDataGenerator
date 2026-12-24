@@ -14,13 +14,13 @@ use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
  * Runs the whole generation for one product item:
  * facts → minimum data check → prompt → OpenAI → result saved on the item.
  */
-class ProductDescriptionGenerator
+readonly class ProductDescriptionGenerator
 {
     public function __construct(
-        private readonly EntityRepository $itemRepository,
-        private readonly ProductFactsCollector $factsCollector,
-        private readonly PromptBuilder $promptBuilder,
-        private readonly OpenAiClient $openAiClient,
+        private EntityRepository $itemRepository,
+        private ProductFactsCollector $factsCollector,
+        private PromptBuilder $promptBuilder,
+        private OpenAiClient $openAiClient,
     ) {
     }
 
@@ -46,22 +46,76 @@ class ProductDescriptionGenerator
             return;
         }
 
-        // TODO 1: mark the item as running
+        // ① running
+        $this->markItem($itemId, ['status' => GenerationItemStatus::RUNNING], $context);
 
-        // TODO 2: collect the facts through the job's language glasses.
-        //         If the product no longer exists: skipped, errorMessage 'Product not found.'
+        // ② facts, read through the job's language glasses
+        $facts = $this->factsCollector->collect($productId, GenerationContextFactory::forLanguage($job->getLanguageId()));
 
-        // TODO 3: minimum data check with hasEnoughData().
-        //         If not enough: skipped, errorMessage 'Not enough product data to write a description.',
-        //         and save the facts in inputData, so the shop owner can see what was missing
+        if ($facts === null) {
+            $this->markItem($itemId, [
+                'status' => GenerationItemStatus::SKIPPED,
+                'errorMessage' => 'Product not found.',
+            ], $context);
 
-        // TODO 4: the locale code of the job's language. If missing: failed, errorMessage 'Language has no locale.'
+            return;
+        }
 
-        // TODO 5: build the prompt (pass the job's sales channel ID)
+        // ③ minimum data check
+        if (!$this->hasEnoughData($facts)) {
+            $this->markItem($itemId, [
+                'status' => GenerationItemStatus::SKIPPED,
+                'errorMessage' => 'Not enough product data to write a description.',
+                'inputData' => ['facts' => $facts],
+            ], $context);
 
-        // TODO 6: ask OpenAI. On OpenAiException: failed, with the exception's message and the inputData
+            return;
+        }
 
-        // TODO 7: success: generated, with generatedText, model, promptTokens, completionTokens and inputData
+        // ④ locale code of the job's language, e.g. de-DE
+        $locale = $job->getLanguage()?->getLocale()?->getCode();
+
+        if ($locale === null) {
+            $this->markItem($itemId, [
+                'status' => GenerationItemStatus::FAILED,
+                'errorMessage' => 'Language has no locale.',
+            ], $context);
+
+            return;
+        }
+
+        // ⑤ prompt, with the settings of the job's sales channel
+        $prompt = $this->promptBuilder->buildProductPrompt($facts, $locale, $job->getSalesChannelId());
+
+        // The audit trail: exactly what the AI was told
+        $inputData = [
+            'facts' => $facts,
+            'locale' => $locale,
+            'instructions' => $prompt->instructions,
+        ];
+
+        // ⑥ OpenAI
+        try {
+            $result = $this->openAiClient->generate($prompt->instructions, $prompt->input, $job->getSalesChannelId());
+        } catch (OpenAiException $e) {
+            $this->markItem($itemId, [
+                'status' => GenerationItemStatus::FAILED,
+                'errorMessage' => $e->getMessage(),
+                'inputData' => $inputData,
+            ], $context);
+
+            return;
+        }
+
+        // ⑦ generated
+        $this->markItem($itemId, [
+            'status' => GenerationItemStatus::GENERATED,
+            'generatedText' => $result->text,
+            'model' => $result->model,
+            'promptTokens' => $result->inputTokens,
+            'completionTokens' => $result->outputTokens,
+            'inputData' => $inputData,
+        ], $context);
     }
 
     /**
@@ -69,7 +123,8 @@ class ProductDescriptionGenerator
      */
     private function hasEnoughData(array $facts): bool
     {
-        // TODO 8: a name is required, plus at least one other fact
+        // collect() already removed empty facts, so counting keys is enough
+        return isset($facts['name']) && \count($facts) >= 2;
     }
 
     private function loadItem(string $itemId, Context $context): ?GenerationItemEntity
