@@ -7,6 +7,7 @@ use Shopware\Core\Content\Category\CategoryDefinition;
 use Shopware\Core\Content\Product\ProductDefinition;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityDefinition;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\FkField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\AllowHtml;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\PrimaryKey;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\Required;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\IdField;
@@ -61,7 +62,7 @@ class GenerationItemDefinition extends EntityDefinition
             new ManyToOneAssociationField('category', 'category_id', CategoryDefinition::class, 'id', false),
 
             (new StringField('status', 'status'))->addFlags(new Required()),
-            new LongTextField('generated_text', 'generatedText'),
+            (new LongTextField('generated_text', 'generatedText'))->addFlags(new AllowHtml()),
             new StringField('model', 'model'),
             new IntField('prompt_tokens', 'promptTokens'),
             new IntField('completion_tokens', 'completionTokens'),
