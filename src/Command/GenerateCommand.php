@@ -6,12 +6,13 @@ use Ram\AiDataGenerator\Core\Content\GenerationItem\GenerationItemEntity;
 use Ram\AiDataGenerator\Core\Content\GenerationItem\GenerationItemStatus;
 use Ram\AiDataGenerator\Service\Generation\ApplyException;
 use Ram\AiDataGenerator\Service\Generation\DescriptionApplier;
-use Ram\AiDataGenerator\Service\Generation\ProductDescriptionGenerator;
+use Ram\AiDataGenerator\Service\Generation\JobCreator;
+use Ram\AiDataGenerator\Service\Generation\JobRunner;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
-use Shopware\Core\Framework\Uuid\Uuid;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -27,9 +28,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 class GenerateCommand extends Command
 {
     public function __construct(
-        private readonly EntityRepository $jobRepository,
+        private readonly JobCreator $jobCreator,
+        private readonly JobRunner $jobRunner,
         private readonly EntityRepository $itemRepository,
-        private readonly ProductDescriptionGenerator $generator,
         private readonly DescriptionApplier $applier,
     ) {
         parent::__construct();
@@ -47,29 +48,24 @@ class GenerateCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $context = Context::createCLIContext();
 
-        $productId = strtolower((string) $input->getArgument('productId'));
-        $jobId = Uuid::randomHex();
-        $itemId = Uuid::randomHex();
+        try {
+            $jobId = $this->jobCreator->createProductDescriptionJob(
+                [(string) $input->getArgument('productId')],
+                (string) $input->getOption('language'),
+                $context,
+            );
+        } catch (\InvalidArgumentException $e) {
+            $io->error($e->getMessage());
 
-        // One job with one item, written in a single call (nested write)
-        $this->jobRepository->create([[
-            'id' => $jobId,
-            'type' => 'product_description',
-            'sourceType' => 'single',
-            'sourceIds' => [$productId],
-            'languageId' => strtolower((string) $input->getOption('language')),
-            'status' => 'running',
-            'totalCount' => 1,
-            'items' => [[
-                'id' => $itemId,
-                'productId' => $productId,
-                'status' => GenerationItemStatus::PENDING,
-            ]],
-        ]], $context);
+            return Command::FAILURE;
+        }
 
-        $this->generator->process($itemId, $context);
+        $this->jobRunner->run($jobId, $context);
 
-        $item = $this->itemRepository->search(new Criteria([$itemId]), $context)->first();
+        // A single-product job has exactly one item
+        $item = $this->itemRepository
+            ->search((new Criteria())->addFilter(new EqualsFilter('jobId', $jobId)), $context)
+            ->first();
 
         if (!$item instanceof GenerationItemEntity) {
             $io->error('The item disappeared.');
@@ -77,14 +73,8 @@ class GenerateCommand extends Command
             return Command::FAILURE;
         }
 
+        $itemId = $item->getId();
         $succeeded = $item->getStatus() === GenerationItemStatus::GENERATED;
-
-        $this->jobRepository->update([[
-            'id' => $jobId,
-            'status' => 'finished',
-            'doneCount' => $succeeded ? 1 : 0,
-            'failedCount' => $succeeded ? 0 : 1,
-        ]], $context);
 
         $io->table(['Field', 'Value'], [
             ['Job ID', $jobId],
