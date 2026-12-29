@@ -4,8 +4,6 @@ namespace Ram\AiDataGenerator\Command;
 
 use Ram\AiDataGenerator\Core\Content\GenerationItem\GenerationItemEntity;
 use Ram\AiDataGenerator\Core\Content\GenerationItem\GenerationItemStatus;
-use Ram\AiDataGenerator\Service\Generation\ApplyException;
-use Ram\AiDataGenerator\Service\Generation\DescriptionApplier;
 use Ram\AiDataGenerator\Service\Generation\JobCreator;
 use Ram\AiDataGenerator\Service\Generation\JobRunner;
 use Shopware\Core\Defaults;
@@ -31,7 +29,6 @@ class GenerateCommand extends Command
         private readonly JobCreator $jobCreator,
         private readonly JobRunner $jobRunner,
         private readonly EntityRepository $itemRepository,
-        private readonly DescriptionApplier $applier,
     ) {
         parent::__construct();
     }
@@ -53,6 +50,7 @@ class GenerateCommand extends Command
                 [(string) $input->getArgument('productId')],
                 (string) $input->getOption('language'),
                 $context,
+                applyAutomatically: (bool) $input->getOption('apply'),
             );
         } catch (\InvalidArgumentException $e) {
             $io->error($e->getMessage());
@@ -73,12 +71,11 @@ class GenerateCommand extends Command
             return Command::FAILURE;
         }
 
-        $itemId = $item->getId();
-        $succeeded = $item->getStatus() === GenerationItemStatus::GENERATED;
+        $succeeded = \in_array($item->getStatus(), [GenerationItemStatus::GENERATED, GenerationItemStatus::APPLIED], true);
 
         $io->table(['Field', 'Value'], [
             ['Job ID', $jobId],
-            ['Item ID', $itemId],
+            ['Item ID', $item->getId()],
             ['Status', $item->getStatus()],
             ['Model', $item->getModel() ?? '—'],
             ['Tokens (in / out)', \sprintf('%d / %d', $item->getPromptTokens() ?? 0, $item->getCompletionTokens() ?? 0)],
@@ -94,21 +91,17 @@ class GenerateCommand extends Command
         $io->section('Generated text');
         $io->writeln((string) $item->getGeneratedText(), OutputInterface::OUTPUT_RAW);
 
-        if (!$input->getOption('apply')) {
-            $io->success(\sprintf('Description generated. Review it with: bin/console ram-ai:review %s [--discard]', $itemId));
+        if ($item->getStatus() === GenerationItemStatus::APPLIED) {
+            $io->success('Description generated and applied to the product.');
 
             return Command::SUCCESS;
         }
 
-        try {
-            $this->applier->apply($itemId, $context);
-        } catch (ApplyException $e) {
-            $io->warning('Generated, but not applied: ' . $e->getMessage());
-
-            return Command::SUCCESS;
+        if ($input->getOption('apply')) {
+            $io->warning('Generated, but not applied. See "Error" above for the reason.');
         }
 
-        $io->success('Description generated and applied to the product.');
+        $io->success(\sprintf('Description generated. Review it with: bin/console ram-ai:review %s [--discard]', $item->getId()));
 
         return Command::SUCCESS;
     }

@@ -83,7 +83,7 @@ readonly class DescriptionApplier
         $item = $this->itemRepository->search($criteria, $context)->first();
 
         if (!$item instanceof GenerationItemEntity) {
-            throw new ApplyException('Generation item not found.');
+            throw new ItemNotFoundException('Generation item not found.');
         }
 
         if ($item->getStatus() !== GenerationItemStatus::GENERATED) {

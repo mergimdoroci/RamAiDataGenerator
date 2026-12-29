@@ -18,14 +18,27 @@ readonly class JobCreator
     public function __construct(
         private EntityRepository $jobRepository,
         private EntityRepository $productRepository,
+        private EntityRepository $languageRepository,
     ) {
     }
 
     /**
      * @param list<string> $productIds
+     *
+     * @throws \InvalidArgumentException when the input cannot become a job
      */
-    public function createProductDescriptionJob(array $productIds, string $languageId, Context $context): string
-    {
+    public function createProductDescriptionJob(
+        array $productIds,
+        string $languageId,
+        Context $context,
+        bool $applyAutomatically = false,
+    ): string {
+        $languageId = strtolower($languageId);
+
+        if (!$this->languageExists($languageId, $context)) {
+            throw new \InvalidArgumentException('Unknown language ID: ' . $languageId);
+        }
+
         $productIds = array_values(array_unique(array_map('strtolower', $productIds)));
 
         if ($productIds === []) {
@@ -55,7 +68,8 @@ readonly class JobCreator
             'type' => 'product_description',
             'sourceType' => \count($productIds) === 1 ? 'single' : 'selection',
             'sourceIds' => $productIds,
-            'languageId' => strtolower($languageId),
+            'languageId' => $languageId,
+            'applyAutomatically' => $applyAutomatically,
             'status' => GenerationJobStatus::PENDING,
             'totalCount' => \count($productIds),
             'doneCount' => 0,
@@ -81,5 +95,14 @@ readonly class JobCreator
             : $this->productRepository->searchIds(new Criteria($validIds), $context)->getIds();
 
         return array_values(array_diff($productIds, $foundIds));
+    }
+
+    private function languageExists(string $languageId, Context $context): bool
+    {
+        if (!Uuid::isValid($languageId)) {
+            return false;
+        }
+
+        return $this->languageRepository->searchIds(new Criteria([$languageId]), $context)->getTotal() > 0;
     }
 }

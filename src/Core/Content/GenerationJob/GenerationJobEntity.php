@@ -35,6 +35,8 @@ class GenerationJobEntity extends Entity
 
     protected ?SalesChannelEntity $salesChannel = null;
 
+    protected bool $applyAutomatically = false;
+
     protected string $status;
 
     protected int $totalCount = 0;
@@ -119,6 +121,16 @@ class GenerationJobEntity extends Entity
     public function setSalesChannel(?SalesChannelEntity $salesChannel): void
     {
         $this->salesChannel = $salesChannel;
+    }
+
+    public function getApplyAutomatically(): bool
+    {
+        return $this->applyAutomatically;
+    }
+
+    public function setApplyAutomatically(bool $applyAutomatically): void
+    {
+        $this->applyAutomatically = $applyAutomatically;
     }
 
     public function getStatus(): string

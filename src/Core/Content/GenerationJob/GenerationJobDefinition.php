@@ -4,6 +4,7 @@ namespace Ram\AiDataGenerator\Core\Content\GenerationJob;
 
 use Ram\AiDataGenerator\Core\Content\GenerationItem\GenerationItemDefinition;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityDefinition;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\BoolField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\FkField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\PrimaryKey;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\Required;
@@ -56,6 +57,8 @@ class GenerationJobDefinition extends EntityDefinition
 
             new FkField('sales_channel_id', 'salesChannelId', SalesChannelDefinition::class),
             new ManyToOneAssociationField('salesChannel', 'sales_channel_id', SalesChannelDefinition::class, 'id', false),
+
+            new BoolField('apply_automatically', 'applyAutomatically'),
 
             (new StringField('status', 'status'))->addFlags(new Required()),
 

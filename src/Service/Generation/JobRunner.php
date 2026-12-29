@@ -3,7 +3,9 @@
 namespace Ram\AiDataGenerator\Service\Generation;
 
 use Ram\AiDataGenerator\Core\Content\GenerationItem\GenerationItemCollection;
+use Ram\AiDataGenerator\Core\Content\GenerationItem\GenerationItemEntity;
 use Ram\AiDataGenerator\Core\Content\GenerationItem\GenerationItemStatus;
+use Ram\AiDataGenerator\Core\Content\GenerationJob\GenerationJobEntity;
 use Ram\AiDataGenerator\Core\Content\GenerationJob\GenerationJobStatus;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
@@ -12,6 +14,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
 
 /**
  * Runs a job: generates a text for each of its pending items,
+ * applies it right away when the job asks for that,
  * then stores the counters and marks the job as finished.
  */
 readonly class JobRunner
@@ -34,18 +37,52 @@ readonly class JobRunner
         private EntityRepository $jobRepository,
         private EntityRepository $itemRepository,
         private ProductDescriptionGenerator $generator,
+        private DescriptionApplier $applier,
     ) {
     }
 
     public function run(string $jobId, Context $context): void
     {
+        $job = $this->jobRepository->search(new Criteria([$jobId]), $context)->first();
+
+        if (!$job instanceof GenerationJobEntity) {
+            throw new \InvalidArgumentException('Unknown job ID: ' . $jobId);
+        }
+
         $this->updateJob($jobId, ['status' => GenerationJobStatus::RUNNING], $context);
 
         foreach ($this->findPendingItemIds($jobId, $context) as $itemId) {
             $this->generator->process($itemId, $context);
+
+            if ($job->getApplyAutomatically()) {
+                $this->applyIfGenerated($itemId, $context);
+            }
         }
 
         $this->finish($jobId, $context);
+    }
+
+    /**
+     * When applying is refused (for example: the product already has a description
+     * and overwriting is off), the item stays "generated" for a manual review
+     * and the reason is stored on it.
+     */
+    private function applyIfGenerated(string $itemId, Context $context): void
+    {
+        $item = $this->itemRepository->search(new Criteria([$itemId]), $context)->first();
+
+        if (!$item instanceof GenerationItemEntity || $item->getStatus() !== GenerationItemStatus::GENERATED) {
+            return;
+        }
+
+        try {
+            $this->applier->apply($itemId, $context);
+        } catch (ApplyException $e) {
+            $this->itemRepository->update([[
+                'id' => $itemId,
+                'errorMessage' => 'Not applied automatically: ' . $e->getMessage(),
+            ]], $context);
+        }
     }
 
     /**
